@@ -19,7 +19,7 @@ export default function Login() {
       setErr(error ? error.message : 'Check your email for a link to set a new password.');
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setErr(navigator.onLine ? 'Wrong email or password.' : 'You are offline. Connect once to sign in.');
+      if (error) setErr(!navigator.onLine ? 'You are offline. Connect once to sign in.' : /invalid login credentials/i.test(error.message) ? 'Wrong email or password.' : error.message);
     }
     setBusy(false);
   };
