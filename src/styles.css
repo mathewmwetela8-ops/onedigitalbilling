@@ -152,7 +152,7 @@ h1, h2, h3, p { margin: 0; }
 textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: vertical; line-height: 1.45; }
 .input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 3px rgba(46,204,113,.3); }
 .qty { display: flex; align-items: center; gap: 8px; }
-.qty button { width: 38px; height: 38px; border-radius: 12px; font-size: 20px; font-weight: 700; }
+.qty button { width: 38px; height: 38px; padding: 0; border-radius: 12px; font-size: 20px; font-weight: 700; }
 .qty span { min-width: 24px; text-align: center; font-weight: 800; font-size: 16px; }
 
 /* ---------- sheet / toast ---------- */
@@ -196,7 +196,7 @@ textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: ver
 .doc-head img { height: 26px; }
 .doc-head .addr { color: #cdefdc; font-size: 11px; line-height: 1.6; margin-top: 10px; }
 .doc-head .kind { color: var(--leaf); font-size: 11px; font-weight: 800; letter-spacing: 2px; text-align: right; }
-.doc-head .no { color: #fff; font-size: 20px; font-weight: 800; text-align: right; margin-top: 4px; }
+.doc-head .no { color: #fff; font-size: 20px; font-weight: 800; text-align: right; margin-top: 4px; white-space: nowrap; }
 .doc-body { padding: 18px 20px; }
 .doc-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .doc-meta .k { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 4px; }
