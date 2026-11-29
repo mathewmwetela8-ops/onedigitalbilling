@@ -13,7 +13,8 @@ export default function DocPaper({ doc, client, settings: s, paid = 0 }: { doc: 
       ['Mobile money', s.mobileMoney]
     ] as [string, string][]
   ).filter(([, v]) => v);
-  const balance = Math.max(0, total(doc) - (isQuote ? 0 : paid));
+  const fullyPaid = !isQuote && total(doc) > 0 && paid >= total(doc) - 0.005;
+  const balance = fullyPaid ? total(doc) : Math.max(0, total(doc) - (isQuote ? 0 : paid));
   return (
     <article className="doc" aria-label={`${isQuote ? 'Quotation' : 'Invoice'} ${doc.number}`}>
       <div className="doc-head">
@@ -76,8 +77,8 @@ export default function DocPaper({ doc, client, settings: s, paid = 0 }: { doc: 
           <div>
             <div className="l"><span>Subtotal</span><strong>{money(subtotal(doc))}</strong></div>
             {!!doc.discount && <div className="l"><span>Discount</span><strong>- {money(doc.discount)}</strong></div>}
-            {!isQuote && paid > 0 && <div className="l"><span>Paid</span><strong>- {money(paid)}</strong></div>}
-            <div className="l big"><span>{!isQuote && paid > 0 ? 'Balance due' : 'Total'}</span><span>{money(balance)}</span></div>
+            {!isQuote && paid > 0 && !fullyPaid && <div className="l"><span>Paid</span><strong>- {money(paid)}</strong></div>}
+            <div className="l big"><span>{fullyPaid ? 'Paid in full' : !isQuote && paid > 0 ? 'Balance due' : 'Total'}</span><span>{money(balance)}</span></div>
           </div>
         </div>
         <div className="doc-foot">

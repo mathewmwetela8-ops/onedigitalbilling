@@ -127,7 +127,8 @@ export async function buildPdf(doc: Doc, client: Client | undefined, s: Settings
     ty += 7;
     row('Discount', '- ' + money(doc.discount), ty);
   }
-  if (!isQuote && paid > 0) {
+  const fullyPaid = !isQuote && total(doc) > 0 && paid >= total(doc) - 0.005;
+  if (!isQuote && paid > 0 && !fullyPaid) {
     ty += 7;
     row('Paid', '- ' + money(paid), ty);
   }
@@ -137,9 +138,19 @@ export async function buildPdf(doc: Doc, client: Client | undefined, s: Settings
   pdf.setTextColor(255, 255, 255);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(10.5);
-  pdf.text(!isQuote && paid > 0 ? 'Balance due' : 'Total', tx + 4, ty + 7.2);
+  pdf.text(fullyPaid ? 'Paid in full' : !isQuote && paid > 0 ? 'Balance due' : 'Total', tx + 4, ty + 7.2);
   pdf.setFontSize(12);
-  pdf.text(money(Math.max(0, total(doc) - (isQuote ? 0 : paid))), W - M - 4, ty + 7.4, { align: 'right' });
+  pdf.text(money(fullyPaid ? total(doc) : Math.max(0, total(doc) - (isQuote ? 0 : paid))), W - M - 4, ty + 7.4, { align: 'right' });
+  if (fullyPaid) {
+    pdf.setFillColor(...MINT);
+    pdf.setDrawColor(...LEAF);
+    pdf.setLineWidth(0.8);
+    pdf.roundedRect(M, ty, 34, 11, 2, 2, 'FD');
+    pdf.setTextColor(11, 93, 51);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(11);
+    pdf.text('PAID', M + 17, ty + 7.4, { align: 'center', charSpace: 1.5 });
+  }
   y = ty + 22;
 
   if (y > 230) {
@@ -206,18 +217,6 @@ export async function buildPdf(doc: Doc, client: Client | undefined, s: Settings
   pdf.setTextColor(...MUTED);
   pdf.text('Thank you for choosing ' + s.companyName + '.', M, fy);
   pdf.text(s.address.split(',').slice(0, 3).join(','), W - M, fy, { align: 'right' });
-
-  // Paid stamp
-  if (!isQuote && paid >= total(doc) - 0.005 && total(doc) > 0) {
-    pdf.setFillColor(...MINT);
-    pdf.setDrawColor(...LEAF);
-    pdf.setLineWidth(0.8);
-    pdf.roundedRect(M, 48, 30, 9, 2, 2, 'FD');
-    pdf.setTextColor(11, 93, 51);
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(10);
-    pdf.text('PAID', M + 15, 54.2, { align: 'center', charSpace: 1.5 });
-  }
 
   return pdf.output('blob');
 }
