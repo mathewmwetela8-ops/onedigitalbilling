@@ -2,10 +2,10 @@ import { save } from '../db';
 import type { Client, Doc, Settings } from '../types';
 import { money, waNumber } from './format';
 import { total } from './docs';
-import { cloudEnabled } from './supabase';
+import { mode } from './mode';
 
 export function publicLink(doc: Doc): string | null {
-  return cloudEnabled ? `${location.origin}/d/${doc.publicToken}` : null;
+  return mode.kind === 'cloud' ? `${location.origin}/d/${doc.publicToken}` : null;
 }
 
 export function kindWord(doc: Doc) {

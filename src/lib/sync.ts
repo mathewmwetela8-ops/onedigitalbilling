@@ -1,18 +1,20 @@
 import type { Table } from 'dexie';
 import { db, COLLECTIONS } from '../db';
 import { supabase } from './supabase';
+import { mode } from './mode';
 import type { Base, Collection } from '../types';
 
 /**
- * Offline-first sync. Every record lives in IndexedDB first. When online and signed in,
- * changed rows (dirty = 1) are pushed to the `records` table, then anything newer on the
- * server is pulled. Newest edit wins.
+ * Offline-first sync. Every record lives in IndexedDB first (one database per business). When
+ * online and signed in, changed rows (dirty = 1) are pushed to the `records` table under the open
+ * business, then anything newer for that business is pulled. Newest edit wins. The server's Row
+ * Level Security refuses any row of another business, whatever the app sends.
  */
 export type SyncState = 'local' | 'offline' | 'syncing' | 'synced' | 'error' | 'signed-out';
 
 let running = false;
 let listeners: ((s: SyncState) => void)[] = [];
-let state: SyncState = supabase ? 'signed-out' : 'local';
+let state: SyncState = 'local';
 
 function set(s: SyncState) {
   state = s;
@@ -30,8 +32,11 @@ function table(c: Collection) {
   return db[c] as unknown as Table<Base & Record<string, unknown>, string>;
 }
 
+let active: string | null = null;
+
 export async function syncNow(): Promise<void> {
-  if (!supabase || running) return;
+  const tenant = active;
+  if (!supabase || running || !tenant || mode.kind !== 'cloud') return;
   const { data: sess } = await supabase.auth.getSession();
   if (!sess.session) return set('signed-out');
   if (!navigator.onLine) return set('offline');
@@ -45,10 +50,13 @@ export async function syncNow(): Promise<void> {
       const payload = rows.map((r) => {
         const { dirty: _d, ...data } = r;
         void _d;
-        return { id: r.id, collection: c, data, deleted: !!r.deleted, updated_at: new Date(r.updatedAt).toISOString() };
+        return { tenant_id: tenant, id: r.id, collection: c, data, deleted: !!r.deleted, updated_at: new Date(r.updatedAt).toISOString() };
       });
-      const { error } = await supabase.from('records').upsert(payload);
-      if (error) throw error;
+      for (let i = 0; i < payload.length; i += 200) {
+        const { error } = await supabase.from('records').upsert(payload.slice(i, i + 200), { onConflict: 'tenant_id,id' });
+        if (error) throw error;
+      }
+      if (active !== tenant) return;
       await db.transaction('rw', table(c), async () => {
         for (const r of rows) {
           const cur = await table(c).get(r.id);
@@ -63,10 +71,12 @@ export async function syncNow(): Promise<void> {
       const { data, error } = await supabase
         .from('records')
         .select('id, collection, data, deleted, server_updated_at')
+        .eq('tenant_id', tenant)
         .gt('server_updated_at', newest)
         .order('server_updated_at', { ascending: true })
         .limit(500);
       if (error) throw error;
+      if (active !== tenant) return;
       if (!data?.length) break;
       for (const r of data as { id: string; collection: Collection; data: Base; deleted: boolean; server_updated_at: string }[]) {
         if (!COLLECTIONS.includes(r.collection)) continue;
@@ -90,20 +100,34 @@ export async function syncNow(): Promise<void> {
   }
 }
 
-export function startSync() {
-  if (!supabase) return;
+/** Starts syncing one business. Returns a function that stops it. */
+export function startSync(tenantId: string): () => void {
+  active = tenantId;
+  if (!supabase) {
+    set('local');
+    return () => {};
+  }
   let t: number | undefined;
   const soon = () => {
     clearTimeout(t);
     t = window.setTimeout(syncNow, 800);
   };
+  const off = () => set('offline');
   window.addEventListener('od-changed', soon);
   window.addEventListener('online', soon);
-  window.addEventListener('offline', () => set('offline'));
-  supabase.auth.onAuthStateChange((_e, session) => {
-    if (session) soon();
-    else set('signed-out');
-  });
-  setInterval(syncNow, 60_000);
+  window.addEventListener('offline', off);
+  const timer = setInterval(syncNow, 60_000);
   soon();
+  return () => {
+    active = null;
+    clearTimeout(t);
+    clearInterval(timer);
+    window.removeEventListener('od-changed', soon);
+    window.removeEventListener('online', soon);
+    window.removeEventListener('offline', off);
+  };
+}
+
+export function setLocalState() {
+  set('local');
 }

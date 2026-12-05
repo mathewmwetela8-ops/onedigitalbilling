@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: 'One Digital Billing',
         short_name: 'OD Billing',
-        description: 'Quotations, invoices and reports for One Digital',
+        description: 'Quotations, invoices and reports by One Digital',
         theme_color: '#0E3B2E',
         background_color: '#0E3B2E',
         display: 'standalone',
@@ -25,6 +25,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,

@@ -31,8 +31,8 @@ export default function Pay() {
   if (done)
     return (
       <div className="page screen" style={{ paddingTop: 70, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-        <div className="pop ring" style={{ width: 110, height: 110, borderRadius: '50%', background: 'linear-gradient(180deg,#5be095,#2ecc71)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Check size={56} stroke="#06301f" />
+        <div className="pop ring" style={{ width: 110, height: 110, borderRadius: '50%', background: 'linear-gradient(180deg,var(--leaf-2),var(--leaf))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Check size={56} stroke="var(--on-leaf)" />
         </div>
         <h1 className="h1" style={{ marginTop: 26 }}>Payment saved</h1>
         <p className="lead" style={{ fontSize: 15 }}>{done.full ? `${doc.number} for ${client?.name ?? ''} is now marked Paid.` : `Part payment saved. ${money(balance)} still to pay.`}</p>
@@ -73,7 +73,7 @@ export default function Pay() {
             aria-checked={method === k}
             onClick={() => setMethod(k)}
             className="btn"
-            style={method === k ? { background: '#0e3b2e', color: '#fff', boxShadow: '0 8px 18px rgba(14,59,46,.3)', height: 56 } : { background: '#fff', color: '#0e3b2e', boxShadow: '0 0 0 1.5px #cfe0d8 inset', height: 56 }}
+            style={method === k ? { background: 'var(--forest)', color: '#fff', boxShadow: '0 8px 18px rgba(var(--forest-rgb),.3)', height: 56 } : { background: '#fff', color: 'var(--forest)', boxShadow: '0 0 0 1.5px #cfe0d8 inset', height: 56 }}
           >
             {label}
           </button>

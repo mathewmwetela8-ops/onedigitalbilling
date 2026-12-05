@@ -61,9 +61,9 @@ export default function DocEdit() {
               className="row"
               aria-pressed={on}
               onClick={() => set({ clientId: c.id })}
-              style={{ boxShadow: `0 0 0 ${on ? '2.5px #2ecc71' : '1.5px #dce8e2'} inset` }}
+              style={{ boxShadow: `0 0 0 ${on ? '2.5px var(--leaf)' : '1.5px #dce8e2'} inset` }}
             >
-              <span style={{ width: 22, height: 22, borderRadius: '50%', flex: '0 0 auto', background: on ? '#2ecc71' : '#fff', boxShadow: on ? 'inset 0 0 0 5px #fff, 0 0 0 2px #2ecc71' : '0 0 0 2px #b9ccc3' }} />
+              <span style={{ width: 22, height: 22, borderRadius: '50%', flex: '0 0 auto', background: on ? 'var(--leaf)' : '#fff', boxShadow: on ? 'inset 0 0 0 5px #fff, 0 0 0 2px var(--leaf)' : '0 0 0 2px #b9ccc3' }} />
               <span className="grow">
                 <span className="title" style={{ display: 'block' }}>{c.name}</span>
                 <span className="sub" style={{ display: 'block' }}>{c.whatsapp || c.email || 'No contact details'}</span>
@@ -129,7 +129,7 @@ export default function DocEdit() {
       )}
 
       <Portal>
-      <div style={{ position: 'fixed', left: 0, right: 0, bottom: 'calc(76px + env(safe-area-inset-bottom))', zIndex: 30, background: 'rgba(255,255,255,.94)', backdropFilter: 'blur(10px)', boxShadow: '0 -8px 24px rgba(14,59,46,.08)' }} className="savebar">
+      <div style={{ position: 'fixed', left: 0, right: 0, bottom: 'calc(76px + env(safe-area-inset-bottom))', zIndex: 30, background: 'rgba(255,255,255,.94)', backdropFilter: 'blur(10px)', boxShadow: '0 -8px 24px rgba(var(--forest-rgb),.08)' }} className="savebar">
         <div style={{ maxWidth: 760, margin: '0 auto', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="grow">
             <p className="sub" style={{ fontWeight: 600 }}>Total</p>
@@ -175,7 +175,7 @@ export default function DocEdit() {
               </Field>
             </div>
             <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 14, fontWeight: 600 }}>
-              <input type="checkbox" name="keep" defaultChecked style={{ width: 20, height: 20, accentColor: '#0e3b2e' }} /> Save it for next time
+              <input type="checkbox" name="keep" defaultChecked style={{ width: 20, height: 20, accentColor: 'var(--forest)' }} /> Save it for next time
             </label>
             <button className="btn gloss block" type="submit">Add to {isQ ? 'quotation' : 'invoice'}</button>
           </form>

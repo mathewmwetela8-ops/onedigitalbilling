@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import type { Client, Doc, Settings } from '../types';
-import { DEFAULT_SETTINGS } from '../db';
+import { defaultsFor } from '../db';
+import { applyTheme } from '../lib/theme';
+import BrandLogo from '../components/BrandLogo';
 import DocPaper from '../components/DocPaper';
 import { buildPdf } from '../lib/pdf';
 import { download, fileFor } from '../lib/share';
 import { Download, WhatsApp } from '../components/Icons';
 import { waNumber } from '../lib/format';
 
-type Data = { doc: Doc; client: Client | null; settings: Settings | null; paid: number };
+type Data = { tenant?: string; doc: Doc; client: Client | null; settings: Settings | null; paid: number };
 
 export default function PublicDoc() {
   const { token } = useParams();
@@ -19,19 +21,28 @@ export default function PublicDoc() {
     supabase.rpc('get_public_doc', { p_token: token }).then(({ data: d, error }) => setData(error || !d ? 'missing' : (d as Data)));
   }, [token]);
 
+  const s = data && data !== 'missing' ? { ...defaultsFor(data.tenant), ...(data.settings ?? {}) } : null;
+  useEffect(() => {
+    if (s) {
+      applyTheme(s);
+      document.title = `${data !== null && data !== 'missing' ? data.doc.number + ' · ' : ''}${s.companyName}`;
+    }
+  }, [s?.brandDark, s?.brandAccent, s?.companyName]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (data === null) return <div className="page" />;
-  if (data === 'missing')
+  if (data === 'missing' || !s)
     return (
       <div className="page empty">
-        <img src="/logo-green.png" alt="One Digital" style={{ height: 32 }} />
-        <p style={{ marginTop: 20 }}>This link is not valid any more. Please ask One Digital for a new one.</p>
+        <p style={{ marginTop: 20 }}>This link is not valid any more. Please ask the sender for a new one.</p>
       </div>
     );
-  const s = { ...DEFAULT_SETTINGS, ...(data.settings ?? {}) };
   const client = data.client ?? undefined;
   const paid = Number(data.paid) || 0;
   return (
     <div className="page screen">
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
+        <BrandLogo s={s} on="light" height={34} />
+      </div>
       <DocPaper doc={data.doc} client={client} settings={s} paid={paid} />
       <div className="stack" style={{ marginTop: 18 }}>
         <button type="button" className="btn gloss block" onClick={async () => download(fileFor(data.doc, await buildPdf(data.doc, client, s, paid)))}>
