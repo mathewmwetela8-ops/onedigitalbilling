@@ -47,7 +47,10 @@ export async function POST(request: Request): Promise<Response> {
   const sb = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: me, error: meErr } = await sb.auth.getUser(jwt);
   if (meErr || !me.user) return json({ error: 'Please sign in again.' }, 401);
-  if (claims(jwt).aal !== 'aal2') return json({ error: 'Confirm your two-step sign-in code first.' }, 403);
+  if (claims(jwt).aal !== 'aal2') return json({ error: 'Confirm your two-step sign-in code first: sign out and sign in again.' }, 403);
+  // A JWT-style key must be the service_role one (new-style keys start with sb_secret_).
+  if (!service.startsWith('sb_secret_') && claims(service).role !== 'service_role')
+    return json({ error: 'Server set-up: SUPABASE_SERVICE_ROLE_KEY in Vercel is not the service_role (secret) key.' }, 500);
 
   let body: Body;
   try {
@@ -58,11 +61,15 @@ export async function POST(request: Request): Promise<Response> {
   const tenantId = String(body.tenantId ?? '');
   if (!UUID.test(tenantId)) return json({ error: 'Bad request' }, 400);
 
-  const isAdmin = !!(await sb.from('platform_admins').select('user_id').eq('user_id', me.user.id).maybeSingle()).data;
-  const isOwner = !!(
-    await sb.from('tenant_members').select('role').eq('tenant_id', tenantId).eq('user_id', me.user.id).eq('role', 'owner').maybeSingle()
-  ).data;
-  if (!isAdmin && !isOwner) return json({ error: 'Not allowed' }, 403);
+  const adminQ = await sb.from('platform_admins').select('user_id').eq('user_id', me.user.id).maybeSingle();
+  const ownerQ = await sb.from('tenant_members').select('role').eq('tenant_id', tenantId).eq('user_id', me.user.id).eq('role', 'owner').maybeSingle();
+  if (adminQ.error || ownerQ.error) {
+    console.error('admin api access check', adminQ.error ?? ownerQ.error);
+    return json({ error: `Server set-up: the database refused the server (${(adminQ.error ?? ownerQ.error)?.message}). Run supabase/fix-server-access.sql in Supabase.` }, 500);
+  }
+  const isAdmin = !!adminQ.data;
+  const isOwner = !!ownerQ.data;
+  if (!isAdmin && !isOwner) return json({ error: 'Only the business owner or One Digital can add people here.' }, 403);
   const denied = 'Could not add this person. Try a different email address.';
 
   const audit = (action: string, detail: Record<string, unknown>) =>
@@ -79,7 +86,7 @@ export async function POST(request: Request): Promise<Response> {
       const { data: elsewhere } = await sb.from('tenant_members').select('tenant_id').eq('user_id', existingId).neq('tenant_id', tenantId);
       if (!isAdmin && elsewhere?.length) return json({ error: denied }, 409);
       const { error } = await sb.from('tenant_members').upsert({ tenant_id: tenantId, user_id: existingId, role });
-      if (error) return json({ error: denied }, 409);
+      if (error) return json({ error: isAdmin ? `Could not add: ${error.message}` : denied }, 409);
       await audit('team.added', { email, role });
       return json({ ok: true, existing: true });
     }
@@ -89,7 +96,7 @@ export async function POST(request: Request): Promise<Response> {
     if (error || !created.user) return json({ error: isAdmin ? error?.message ?? denied : denied }, 400);
     await sb.from('profiles').upsert({ user_id: created.user.id, must_change_password: true });
     const { error: mErr } = await sb.from('tenant_members').insert({ tenant_id: tenantId, user_id: created.user.id, role });
-    if (mErr) return json({ error: denied }, 400);
+    if (mErr) return json({ error: isAdmin ? `Could not add: ${mErr.message}` : denied }, 400);
     await audit('team.added', { email, role });
     return json({ ok: true, password });
   }
