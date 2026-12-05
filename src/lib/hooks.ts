@@ -22,6 +22,11 @@ export function useSettings(): Settings {
   const s = useLiveQuery(() => db.settings.get(SETTINGS_ID), []);
   return { ...DEFAULT_SETTINGS, ...(s ?? {}) };
 }
+/** undefined while loading, then the saved settings merged over this business's defaults, plus whether any were saved. */
+export function useSettingsState(): { s: Settings; saved: boolean } | undefined {
+  const r = useLiveQuery(async () => ({ row: await db.settings.get(SETTINGS_ID) }), []);
+  return r ? { s: { ...DEFAULT_SETTINGS, ...(r.row ?? {}) }, saved: !!r.row } : undefined;
+}
 export function useDoc(id: string | undefined) {
   return useLiveQuery(async () => (id ? db.docs.get(id) : undefined), [id]);
 }

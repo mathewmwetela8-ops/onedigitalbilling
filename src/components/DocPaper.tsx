@@ -1,6 +1,7 @@
 import type { Client, Doc, Settings } from '../types';
 import { longDate, money } from '../lib/format';
 import { subtotal, total } from '../lib/docs';
+import BrandLogo from './BrandLogo';
 
 export default function DocPaper({ doc, client, settings: s, paid = 0 }: { doc: Doc; client?: Client; settings: Settings; paid?: number }) {
   const isQuote = doc.kind === 'quote';
@@ -19,7 +20,7 @@ export default function DocPaper({ doc, client, settings: s, paid = 0 }: { doc: 
     <article className="doc" aria-label={`${isQuote ? 'Quotation' : 'Invoice'} ${doc.number}`}>
       <div className="doc-head">
         <div>
-          <img src="/logo-white.png" alt={s.companyName} />
+          <BrandLogo s={s} height={30} />
           <p className="addr">
             {s.address}
             <br />

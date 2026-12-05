@@ -27,3 +27,8 @@ export const WhatsApp = (p: P) => (
   </svg>
 );
 export const Copy = (p: P) => <svg {...base(p.size ?? 20, p.stroke, p.width)}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>;
+export const Shield = (p: P) => <svg {...base(p.size ?? 20, p.stroke, p.width)}><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>;
+export const Building = (p: P) => <svg {...base(p.size ?? 20, p.stroke, p.width)}><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4" /></svg>;
+export const Sparkle = (p: P) => <svg {...base(p.size ?? 20, p.stroke, p.width)}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" /></svg>;
+export const Clock = (p: P) => <svg {...base(p.size ?? 20, p.stroke, p.width)}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
+export const Box = (p: P) => <svg {...base(p.size ?? 20, p.stroke, p.width)}><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10" /></svg>;

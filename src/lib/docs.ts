@@ -45,8 +45,8 @@ export const STATUS_STYLE: Record<Status, string> = {
   Overdue: 'chip-orange'
 };
 
-async function nextNumber(kind: DocKind): Promise<string> {
-  const prefix = kind === 'quote' ? 'QT-' : 'INV-';
+async function nextNumber(kind: DocKind, s: { quotePrefix?: string; invoicePrefix?: string }): Promise<string> {
+  const prefix = (kind === 'quote' ? s.quotePrefix : s.invoicePrefix) || (kind === 'quote' ? 'QT-' : 'INV-');
   const all = await db.docs.where('kind').equals(kind).toArray();
   const max = all.reduce((m, d) => {
     const n = parseInt(d.number.replace(/\D/g, ''), 10);
@@ -62,7 +62,7 @@ export async function newDoc(kind: DocKind, clientId = ''): Promise<Doc> {
     id: uid(),
     updatedAt: 0,
     kind,
-    number: await nextNumber(kind),
+    number: await nextNumber(kind, s),
     clientId,
     date,
     dueDate: addDays(date, kind === 'quote' ? s.quoteValidDays : s.invoiceDueDays),

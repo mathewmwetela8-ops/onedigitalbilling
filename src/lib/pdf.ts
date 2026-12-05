@@ -3,25 +3,26 @@ import autoTable from 'jspdf-autotable';
 import type { Client, Doc, Settings } from '../types';
 import { longDate, money } from './format';
 import { subtotal, total } from './docs';
+import { hexToRgb, logoSize, mix, paletteOf } from './theme';
 
-const FOREST: [number, number, number] = [14, 59, 46];
-const LEAF: [number, number, number] = [46, 204, 113];
 const INK: [number, number, number] = [16, 35, 28];
 const MUTED: [number, number, number] = [79, 99, 90];
-const MINT: [number, number, number] = [238, 248, 242];
 
-let logoCache: string | null = null;
-async function logo(): Promise<string | null> {
-  if (logoCache) return logoCache;
+const logoCache = new Map<string, { data: string; ratio: number }>();
+async function loadLogo(src: string): Promise<{ data: string; ratio: number } | null> {
+  const hit = logoCache.get(src);
+  if (hit) return hit;
   try {
-    const blob = await (await fetch('/logo-white.png')).blob();
-    logoCache = await new Promise<string>((res, rej) => {
+    const blob = await (await fetch(src)).blob();
+    const data = await new Promise<string>((res, rej) => {
       const r = new FileReader();
       r.onload = () => res(r.result as string);
       r.onerror = rej;
       r.readAsDataURL(blob);
     });
-    return logoCache;
+    const out = { data, ratio: await logoSize(data) };
+    logoCache.set(src, out);
+    return out;
   } catch {
     return null;
   }
@@ -32,13 +33,33 @@ export async function buildPdf(doc: Doc, client: Client | undefined, s: Settings
   const W = 210;
   const M = 16;
   const isQuote = doc.kind === 'quote';
+  const pal = paletteOf(s);
+  const FOREST = hexToRgb(pal.dark);
+  const LEAF = hexToRgb(pal.accent);
+  const MINT = hexToRgb(mix(pal.accent, '#ffffff', 0.9));
+  const SOFT = hexToRgb(mix(pal.accent, '#ffffff', 0.78));
 
   // Header band
   pdf.setFillColor(...FOREST);
   pdf.rect(0, 0, W, 46, 'F');
-  const img = await logo();
-  if (img) pdf.addImage(img, 'PNG', M, 11, 52, 13.2);
-  else {
+  const img = s.logo ? await loadLogo(s.logo) : null;
+  if (img) {
+    // Fit inside 60 x 15 mm, keeping the logo's shape.
+    let h = 15;
+    let w = h * img.ratio;
+    if (w > 60) {
+      w = 60;
+      h = w / img.ratio;
+    }
+    const x = M;
+    const y = 10 + (15 - h) / 2;
+    if (!s.logoOnDark) {
+      pdf.setFillColor(255, 255, 255);
+      pdf.roundedRect(x - 2.5, y - 2.5, w + 5, h + 5, 2, 2, 'F');
+    }
+    const fmt = /^data:image\/jpe?g/i.test(img.data) ? 'JPEG' : 'PNG';
+    pdf.addImage(img.data, fmt, x, y, w, h);
+  } else {
     pdf.setTextColor(255, 255, 255);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(20);
@@ -46,7 +67,7 @@ export async function buildPdf(doc: Doc, client: Client | undefined, s: Settings
   }
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(8.5);
-  pdf.setTextColor(205, 239, 220);
+  pdf.setTextColor(...SOFT);
   pdf.text(s.address, M, 33);
   pdf.text([s.phone, s.email, s.website].filter(Boolean).join('   ·   '), M, 38);
 

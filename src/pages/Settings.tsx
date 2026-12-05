@@ -3,11 +3,26 @@ import { Link } from 'react-router-dom';
 import { db, getSettings, save, COLLECTIONS } from '../db';
 import type { Settings as S } from '../types';
 import { Field, useToast } from '../components/ui';
-import { supabase, cloudEnabled } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import { syncNow } from '../lib/sync';
 import { useSyncState } from '../lib/hooks';
+import { ColourPicker, LogoPicker } from '../components/BrandEditor';
+import { applyTheme } from '../lib/theme';
+import { canEditSettings, mode } from '../lib/mode';
+import { signOut } from '../lib/account';
+import { Box, Building, Clock, Shield, Sparkle, Users } from '../components/Icons';
 
-const SYNC_TEXT = { local: 'This device only (cloud not set up yet)', offline: 'Offline. Changes are saved and will sync later.', syncing: 'Syncing…', synced: 'Synced with your team', error: 'Could not sync. Will try again.', 'signed-out': 'Signed out' };
+function LinkRow({ to, icon, title, sub }: { to: string; icon: React.ReactNode; title: string; sub: string }) {
+  return (
+    <Link to={to} className="row card lift">
+      <span className="avatar" style={{ background: 'var(--mint)', color: 'var(--forest)' }}>{icon}</span>
+      <span className="grow"><span className="title" style={{ display: 'block' }}>{title}</span><span className="sub" style={{ display: 'block' }}>{sub}</span></span>
+      <span aria-hidden="true">›</span>
+    </Link>
+  );
+}
+
+const syncText = () => ({ local: mode.kind === 'demo' ? 'Preview: saved on this device only' : 'This device only (cloud not set up yet)', offline: 'Offline. Changes are saved and will sync later.', syncing: 'Syncing…', synced: 'Synced with your team', error: 'Could not sync. Will try again.', 'signed-out': 'Signed out' });
 
 export default function Settings() {
   const [s, setS] = useState<S | null>(null);
@@ -19,6 +34,12 @@ export default function Settings() {
     supabase?.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ''));
   }, []);
   if (!s) return <div className="page" />;
+  const cloudEnabled = mode.kind === 'cloud';
+  const owner = canEditSettings();
+  const setLive = (n: S) => {
+    setS(n);
+    applyTheme(n);
+  };
   const up = (k: keyof S) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setS({ ...s, [k]: typeof s[k] === 'number' ? Number(e.target.value) : e.target.value });
   const input = (k: keyof S, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -33,7 +54,7 @@ export default function Settings() {
     const blob = new Blob([JSON.stringify({ app: 'onedigital-billing', at: new Date().toISOString(), data }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `one-digital-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `${(s?.companyName || 'billing').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   };
   const restore = async (f: File) => {
@@ -45,22 +66,38 @@ export default function Settings() {
       toast('Backup restored');
       getSettings().then(setS);
     } catch {
-      toast('That file is not a One Digital backup');
+      toast('That file is not a backup from this app');
     }
   };
 
   return (
     <div className="page screen">
       <h1 className="h1">Settings</h1>
-      <p className="lead">These details appear on every quotation and invoice.</p>
+      <p className="lead">{owner ? 'These details appear on every quotation and invoice.' : 'Only the business owner can change these details.'}</p>
+      {cloudEnabled && (
+        <div className="list" style={{ marginTop: 14 }}>
+          <LinkRow to="/account" icon={<Shield />} title="My account and security" sub="Password, two-step sign-in, backup email" />
+          {owner && <LinkRow to="/team" icon={<Users />} title="Team and sign-ins" sub="Add people, reset passwords and lost phones" />}
+          {owner && <LinkRow to="/activity" icon={<Clock />} title="Activity log" sub="Who did what, and when" />}
+          {mode.platformAdmin && <LinkRow to="/admin" icon={<Building />} title="Console" sub="All businesses, demos and hand-over (One Digital only)" />}
+        </div>
+      )}
       <form
         className="stack"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (!owner) return;
           await save('settings', s);
           toast('Settings saved');
         }}
       >
+        <fieldset disabled={!owner} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} className="stack">
+        <p className="section-label">Brand</p>
+        <div className="card stack">
+          <LogoPicker s={s} onChange={setLive} />
+          <ColourPicker s={s} onChange={setLive} />
+        </div>
+
         <p className="section-label">Business</p>
         <div className="card stack">
           {input('companyName', 'Business name')}
@@ -95,20 +132,25 @@ export default function Settings() {
           <Field id="s-it" label="Invoice terms">
             <textarea id="s-it" className="input" value={s.invoiceTerms} onChange={up('invoiceTerms')} />
           </Field>
+          <div className="grid2">
+            {input('quotePrefix', 'Quote numbers start with', { placeholder: 'QT-' })}
+            {input('invoicePrefix', 'Invoice numbers start with', { placeholder: 'INV-' })}
+          </div>
           {input('turnoverTaxRate', 'Turnover tax rate for reports (%)', { type: 'number', min: 0, step: 0.5 })}
         </div>
-        <button type="submit" className="btn gloss block" style={{ marginTop: 8 }}>Save settings</button>
+        {owner && <button type="submit" className="btn gloss block" style={{ marginTop: 8 }}>Save settings</button>}
+        </fieldset>
       </form>
+      {owner && (
+        <Link to="/setup" className="btn ghost block" style={{ marginTop: 10 }}><Sparkle /> Run the step-by-step set-up again</Link>
+      )}
 
-      <p className="section-label">Services and prices</p>
-      <Link to="/items" className="row card lift">
-        <span className="grow"><span className="title" style={{ display: 'block' }}>Saved services</span><span className="sub" style={{ display: 'block' }}>What you sell, with prices, for one-tap quotes</span></span>
-        <span aria-hidden="true">›</span>
-      </Link>
+      <p className="section-label">Inventory</p>
+      <LinkRow to="/items" icon={<Box />} title="Products and services" sub="What you sell, with prices, for one-tap quotes" />
 
       <p className="section-label">Sync and backup</p>
       <div className="card stack">
-        <p className="syncpill"><span className={'dot' + (sync === 'synced' || sync === 'syncing' ? ' pulse' : ' off')} /> {SYNC_TEXT[sync]}</p>
+        <p className="syncpill"><span className={'dot' + (sync === 'synced' || sync === 'syncing' ? ' pulse' : ' off')} /> {syncText()[sync]}</p>
         {cloudEnabled && email && <p className="sub">Signed in as {email}</p>}
         <div className="grid2">
           {cloudEnabled && <button type="button" className="btn ghost" onClick={() => syncNow()}>Sync now</button>}
@@ -117,7 +159,7 @@ export default function Settings() {
             Restore backup
             <input type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
           </label>
-          {cloudEnabled && email && <button type="button" className="btn danger" onClick={() => supabase?.auth.signOut()}>Sign out</button>}
+          {cloudEnabled && email && <Link to="/account" className="btn danger" onClick={(e) => { if (!navigator.onLine) return; e.preventDefault(); signOut().then((r) => r === 'unsynced' && toast('Some changes are not online yet. Open My account to sign out anyway.')); }}>Sign out</Link>}
         </div>
       </div>
     </div>

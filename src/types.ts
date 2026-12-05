@@ -77,4 +77,16 @@ export interface Settings extends Base {
   quoteValidDays: number;
   invoiceDueDays: number;
   turnoverTaxRate: number;
+  /** Branding: logo as a data URL (or a path), and whether it is light enough to sit on the dark brand colour */
+  logo?: string;
+  logoOnDark?: boolean;
+  /** width / height of the logo */
+  logoRatio?: number;
+  /** Main (dark) brand colour and accent colour, as #rrggbb */
+  brandDark?: string;
+  brandAccent?: string;
+  quotePrefix?: string;
+  invoicePrefix?: string;
+  /** Set when the step-by-step business set-up is finished */
+  setupDone?: boolean;
 }
