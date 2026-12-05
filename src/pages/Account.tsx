@@ -3,7 +3,7 @@ import type { Factor } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { Field, Sheet, TopBar, useToast } from '../components/ui';
 import { BackupEmailForm, MfaEnroll } from './Security';
-import { logEvent, signOut } from '../lib/account';
+import { logEvent, noteBackupSaved, signOut } from '../lib/account';
 import { mode } from '../lib/mode';
 import { Shield } from '../components/Icons';
 
@@ -23,8 +23,8 @@ export default function Account() {
     setEmail(u.user?.email ?? '');
     const { data: f } = await supabase.auth.mfa.listFactors();
     setFactors(f?.totp ?? []);
-    const { data: p } = await supabase.from('profiles').select('backup_email').eq('user_id', u.user?.id ?? '').maybeSingle();
-    setBackup(p?.backup_email ?? null);
+    const { data: ctx } = await supabase.rpc('my_context');
+    setBackup(ctx?.profile?.backup_email ?? null);
   };
   useEffect(() => {
     load();
@@ -106,7 +106,7 @@ export default function Account() {
       <p className="section-label">Backup email</p>
       <div className="card stack">
         <p className="sub">Used to check it is really you if you lose your phone or password.</p>
-        <BackupEmailForm key={backup ?? ''} current={backup} signInEmail={email} compact onDone={(v) => { setBackup(v); toast('Backup email saved'); }} />
+        <BackupEmailForm key={backup ?? ''} current={backup} signInEmail={email} compact onDone={(v) => { setBackup(v); noteBackupSaved(v); toast('Backup email saved'); }} />
       </div>
 
       <p className="section-label">Sign out</p>

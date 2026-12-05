@@ -92,3 +92,25 @@ export async function signOut(opts: { everywhere?: boolean; force?: boolean } = 
   location.replace('/');
   return 'done';
 }
+
+/** "Skip for now" on the backup email step, remembered per person on this device. */
+const skipKey = (userId: string) => `od-skip-backup-${userId}`;
+export const backupSkipped = (userId: string) => localStorage.getItem(skipKey(userId)) === '1';
+export const skipBackup = (userId: string) => localStorage.setItem(skipKey(userId), '1');
+export function noteBackupSaved(email: string) {
+  try {
+    const c = JSON.parse(localStorage.getItem(CTX_KEY) ?? 'null') as Ctx | null;
+    if (c) localStorage.setItem(CTX_KEY, JSON.stringify({ ...c, profile: { must_change_password: false, ...(c.profile ?? {}), backup_email: email } }));
+  } catch {
+    /* ignore */
+  }
+}
+/** True when the signed-in person has no backup email yet (from the last server answer). */
+export function missingBackup(): boolean {
+  try {
+    const c = JSON.parse(localStorage.getItem(CTX_KEY) ?? 'null') as Ctx | null;
+    return !!c && !c.profile?.backup_email;
+  } catch {
+    return false;
+  }
+}

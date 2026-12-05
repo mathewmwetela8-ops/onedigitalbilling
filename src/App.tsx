@@ -25,7 +25,7 @@ import { BLANK_SETTINGS, db, defaultsFor, openDemoDb, openTenantDb, setDefaults 
 import { setLocalState, startSync, syncNow } from './lib/sync';
 import { applyTheme, rememberBrand } from './lib/theme';
 import { useSettingsState } from './lib/hooks';
-import { cachedCtx, getActive, loadCtx, logEvent, setActive, signOut, type Ctx } from './lib/account';
+import { backupSkipped, cachedCtx, getActive, loadCtx, logEvent, setActive, signOut, skipBackup, type Ctx } from './lib/account';
 import type { Collection } from './types';
 
 function Nav({ admin }: { admin: boolean }) {
@@ -229,7 +229,7 @@ function CloudGate() {
       const mustChange = !!c.profile?.must_change_password || sessionStorage.getItem('od-set-password') === '1';
       if (mustChange && navigator.onLine) return setStep('password');
       if (aal?.currentLevel !== 'aal2') return setStep('enroll');
-      if (!c.profile?.backup_email && navigator.onLine) return setStep('backup');
+      if (!c.profile?.backup_email && navigator.onLine && !backupSkipped(userId)) return setStep('backup');
       const ids = c.tenants.map((t) => t.id);
       let a = getActive();
       if (!a || (!ids.includes(a) && !c.admin)) a = ids[0] ?? null;
@@ -268,7 +268,7 @@ function CloudGate() {
     case 'enroll':
       return <MfaEnroll onDone={() => { logEvent(null, 'two_step_on'); again(); }} />;
     case 'backup':
-      return <BackupEmail signInEmail={session.user.email ?? ''} onDone={again} />;
+      return <BackupEmail signInEmail={session.user.email ?? ''} onDone={again} onSkip={() => { skipBackup(session.user.id); again(); }} />;
     case 'needs-update':
       return (
         <AuthCard title="One last step on the server" lead="The database needs the multi-business update. Run supabase/multi-tenant.sql in Supabase, then reload this page.">
