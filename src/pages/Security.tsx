@@ -195,10 +195,18 @@ export function BackupEmailForm({ current, signInEmail, onDone, compact = false 
     const v = email.trim().toLowerCase();
     if (signInEmail && v === signInEmail.toLowerCase()) return setErr('Use a different email from the one you sign in with.');
     setBusy(true);
-    const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from('profiles').upsert({ user_id: u.user?.id, backup_email: v, updated_at: new Date().toISOString() });
+    setErr('');
+    // Preferred: a database function (supabase/fix-backup-email.sql). Falls back to the table.
+    let { error } = await supabase.rpc('set_backup_email', { p_email: v });
+    if (error && /set_backup_email|PGRST202|schema cache|does not exist/i.test(`${error.code} ${error.message}`)) {
+      const { data: u } = await supabase.auth.getUser();
+      ({ error } = await supabase.from('profiles').upsert({ user_id: u.user?.id, backup_email: v, updated_at: new Date().toISOString() }));
+    }
     setBusy(false);
-    if (error) setErr('Could not save. Check your connection and try again.');
+    if (error) {
+      console.error('backup email', error);
+      setErr(navigator.onLine ? `Could not save (${error.code || 'error'}: ${error.message}). You can skip this for now and add it later in Settings.` : 'You are offline. Connect and try again, or skip for now.');
+    }
     else onDone(v);
   };
   return (
@@ -213,11 +221,15 @@ export function BackupEmailForm({ current, signInEmail, onDone, compact = false 
 }
 
 /** Asked once after two-step sign-in is on: a second email used to prove who you are if you are locked out. */
-export function BackupEmail({ signInEmail, onDone }: { signInEmail: string; onDone: () => void }) {
+export function BackupEmail({ signInEmail, onDone, onSkip }: { signInEmail: string; onDone: () => void; onSkip: () => void }) {
   const brand = useLoginBrand();
   return (
     <AuthCard brand={brand} title="Add a backup email" lead="If you ever lose your phone or forget your password, we use this second email to check it is really you.">
       <BackupEmailForm signInEmail={signInEmail} onDone={onDone} />
+      <button type="button" className="btn block" style={{ background: 'transparent', color: 'var(--forest)', height: 44 }} onClick={onSkip}>
+        Skip for now
+      </button>
+      <p className="sub" style={{ textAlign: 'center', marginTop: -4 }}>You can add it later in Settings, under My account and security.</p>
     </AuthCard>
   );
 }

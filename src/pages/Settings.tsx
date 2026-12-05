@@ -9,7 +9,7 @@ import { useSyncState } from '../lib/hooks';
 import { ColourPicker, LogoPicker } from '../components/BrandEditor';
 import { applyTheme } from '../lib/theme';
 import { canEditSettings, mode } from '../lib/mode';
-import { signOut } from '../lib/account';
+import { missingBackup, signOut } from '../lib/account';
 import { Box, Building, Clock, Shield, Sparkle, Users } from '../components/Icons';
 
 function LinkRow({ to, icon, title, sub }: { to: string; icon: React.ReactNode; title: string; sub: string }) {
@@ -74,6 +74,12 @@ export default function Settings() {
     <div className="page screen">
       <h1 className="h1">Settings</h1>
       <p className="lead">{owner ? 'These details appear on every quotation and invoice.' : 'Only the business owner can change these details.'}</p>
+      {cloudEnabled && missingBackup() && (
+        <Link to="/account" className="row card lift" style={{ marginTop: 14, background: '#fff1d6' }}>
+          <span className="grow"><span className="title" style={{ display: 'block', color: '#7a4b00' }}>Add a backup email</span><span className="sub" style={{ display: 'block' }}>So you can get back in if you lose your phone or password.</span></span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
       {cloudEnabled && (
         <div className="list" style={{ marginTop: 14 }}>
           <LinkRow to="/account" icon={<Shield />} title="My account and security" sub="Password, two-step sign-in, backup email" />
