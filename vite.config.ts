@@ -10,7 +10,7 @@ export default defineConfig({
       includeAssets: ['logo-white.png', 'logo-green.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
         name: 'One Digital Billing',
-        short_name: 'One Digital Billing',
+        short_name: 'OD Billing',
         description: 'Quotations, invoices and reports by One Digital',
         theme_color: '#0E3B2E',
         background_color: '#0E3B2E',
