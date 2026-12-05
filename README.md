@@ -1,4 +1,4 @@
-# Billing (One Digital platform)
+# One Digital Billing
 
 Quotations, invoices, payments and reports, for One Digital and for every business One Digital sets up.
 Each business gets the same app in its own logo, colours and details, and never sees that other businesses use it. Built for small businesses: big buttons, plain words, works on a phone, and works **with or without internet**.

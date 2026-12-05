@@ -55,7 +55,7 @@ function Shell({ kind, admin, foreign, tenantName, tenantStatus, onSwitch }: { k
   useEffect(() => {
     if (!st) return;
     applyTheme(st.s);
-    document.title = st.s.companyName ? `${st.s.companyName} · Billing` : 'Billing';
+    document.title = st.s.companyName && st.s.companyName !== 'One Digital' ? `${st.s.companyName} · One Digital Billing` : 'One Digital Billing';
     if (kind === 'cloud' && !foreign && st.s.companyName) rememberBrand(st.s);
   }, [st, kind, foreign]);
 

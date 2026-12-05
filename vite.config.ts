@@ -9,11 +9,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['logo-white.png', 'logo-green.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'Billing',
-        short_name: 'Billing',
-        description: 'Quotations, invoices and reports',
-        theme_color: '#1e293b',
-        background_color: '#1e293b',
+        name: 'One Digital Billing',
+        short_name: 'One Digital Billing',
+        description: 'Quotations, invoices and reports by One Digital',
+        theme_color: '#0E3B2E',
+        background_color: '#0E3B2E',
         display: 'standalone',
         start_url: '/',
         icons: [
