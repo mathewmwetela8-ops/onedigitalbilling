@@ -3,7 +3,7 @@ import type { Client, Doc, Settings } from '../types';
 import { Sheet, useToast } from './ui';
 import { Download, Mail, WhatsApp } from './Icons';
 import { buildPdf } from '../lib/pdf';
-import { canShareFiles, download, fileFor, markSent, message, openEmail, openWhatsAppChat, sharePdf } from '../lib/share';
+import { canShareFiles, download, fileFor, pdfName, markSent, message, openEmail, openWhatsAppChat, sharePdf } from '../lib/share';
 import { total } from '../lib/docs';
 
 export type SendMode = 'whatsapp' | 'email';
@@ -21,7 +21,7 @@ export default function SendSheet({
     if (!open) return;
     setText(message(doc, client, settings, balance));
     let gone = false;
-    buildPdf(doc, client, settings, paid).then((b) => !gone && setFile(fileFor(doc, b)));
+    buildPdf(doc, client, settings, paid).then((b) => !gone && setFile(fileFor(doc, b, client)));
     return () => {
       gone = true;
     };
@@ -72,7 +72,7 @@ export default function SendSheet({
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', borderRadius: 14, padding: 12 }}>
         <span style={{ width: 44, height: 54, borderRadius: 8, background: '#fff', boxShadow: '0 0 0 1.5px #cfe0d8 inset', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, color: '#b4410c' }}>PDF</span>
         <div className="grow">
-          <p className="title">{doc.number}.pdf</p>
+          <p className="title">{file?.name ?? pdfName(doc, client)}</p>
           <p className="sub">To {client?.name ?? '—'} · {isWa ? client?.whatsapp || 'no WhatsApp number' : client?.email || 'no email'}</p>
         </div>
         <button type="button" className="btn ghost small" onClick={preview} disabled={!file}>Preview</button>
