@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, remove, save } from '../db';
@@ -6,7 +6,7 @@ import { useDoc, usePayments, useSettings } from '../lib/hooks';
 import { money, niceDate } from '../lib/format';
 import { convertToInvoice, paidFor, statusOf, total } from '../lib/docs';
 import { buildPdf } from '../lib/pdf';
-import { download, fileFor, publicLink } from '../lib/share';
+import { fileFor, pdfName, publicLink, savePdf } from '../lib/share';
 import DocPaper from '../components/DocPaper';
 import SendSheet, { type SendMode } from '../components/SendSheet';
 import { Chip, TopBar, useToast } from '../components/ui';
@@ -27,6 +27,24 @@ export default function DocView() {
   const nav = useNavigate();
   const toast = useToast();
   const [send, setSend] = useState<SendMode | null>(null);
+  const [pdf, setPdf] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const paidNow = doc ? paidFor(doc.id, payments) : 0;
+  const settingsKey = JSON.stringify(settings); // useSettings makes a new object every render
+
+  // Build the PDF ahead of time so the tap saves it at once (Safari only allows a
+  // download or share straight after a tap, not after a slow wait).
+  useEffect(() => {
+    if (!doc || doc.deleted || !settings) return;
+    let gone = false;
+    setPdf(null);
+    buildPdf(doc, client, settings, paidNow).then((b) => !gone && setPdf(fileFor(doc, b, client))).catch(() => {});
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, client, settingsKey, paidNow]);
+
   const mine = useMemo(() => payments.filter((p) => p.docId === id).sort((a, b) => b.date.localeCompare(a.date)), [payments, id]);
 
   if (doc === undefined) return <div className="page" />;
@@ -57,16 +75,33 @@ export default function DocView() {
       <DocPaper doc={doc} client={client} settings={settings} paid={paid} />
 
       <div className="stack stagger" style={{ marginTop: 18 }}>
+        <button
+          type="button"
+          className="btn gloss block"
+          disabled={saving}
+          onClick={async () => {
+            setSaving(true);
+            try {
+              const file = pdf ?? fileFor(doc, await buildPdf(doc, client, settings, paid), client);
+              const res = await savePdf(file);
+              if (res === 'downloaded') toast(`Saved ${file.name}`);
+            } catch {
+              toast('Could not make the PDF. Please try again.');
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          <Download /> {saving ? 'Preparing PDF…' : 'Download PDF'}
+        </button>
+        <p className="sub" style={{ margin: '-4px 4px 2px', textAlign: 'center' }}>Saves as “{pdfName(doc, client)}”</p>
         <button type="button" className="btn wa block" onClick={() => setSend('whatsapp')}><WhatsApp /> Send to WhatsApp</button>
         <button type="button" className="btn ghost block" onClick={() => setSend('email')}><Mail /> Send by email</button>
         {isQ && !doc.invoiceId && <button type="button" className="btn gloss block" onClick={toInvoice}>Turn into invoice</button>}
         {!isQ && status !== 'Paid' && (
           <button type="button" className="btn gloss block" onClick={() => nav(`/docs/${doc.id}/pay`)}><Money /> Record a payment</button>
         )}
-        <div className="grid2">
-          <button type="button" className="btn ghost" onClick={async () => download(fileFor(doc, await buildPdf(doc, client, settings, paid)))}><Download /> PDF</button>
-          <button type="button" className="btn ghost" onClick={() => nav(`/docs/${doc.id}/edit`)}><Edit /> Edit</button>
-        </div>
+        <button type="button" className="btn ghost block" onClick={() => nav(`/docs/${doc.id}/edit`)}><Edit /> Edit</button>
         {link && (
           <button type="button" className="btn ghost block" onClick={async () => { await navigator.clipboard.writeText(link); toast('Client link copied'); }}>
             <Copy /> Copy client link

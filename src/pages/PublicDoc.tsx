@@ -7,7 +7,7 @@ import { applyTheme } from '../lib/theme';
 import BrandLogo from '../components/BrandLogo';
 import DocPaper from '../components/DocPaper';
 import { buildPdf } from '../lib/pdf';
-import { download, fileFor } from '../lib/share';
+import { fileFor, savePdf } from '../lib/share';
 import { Download, WhatsApp } from '../components/Icons';
 import { waNumber } from '../lib/format';
 
@@ -45,7 +45,7 @@ export default function PublicDoc() {
       </div>
       <DocPaper doc={data.doc} client={client} settings={s} paid={paid} />
       <div className="stack" style={{ marginTop: 18 }}>
-        <button type="button" className="btn gloss block" onClick={async () => download(fileFor(data.doc, await buildPdf(data.doc, client, s, paid)))}>
+        <button type="button" className="btn gloss block" onClick={async () => savePdf(fileFor(data.doc, await buildPdf(data.doc, client, s, paid), client))}>
           <Download /> Download PDF
         </button>
         <a className="btn wa block" href={`https://wa.me/${waNumber(s.phone)}?text=${encodeURIComponent(`Hello ${s.companyName}, about ${data.doc.number}: `)}`} target="_blank" rel="noopener">

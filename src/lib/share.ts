@@ -22,8 +22,47 @@ export function message(doc: Doc, client: Client | undefined, s: Settings, balan
   );
 }
 
-export function fileFor(doc: Doc, blob: Blob): File {
-  return new File([blob], `${doc.number}.pdf`, { type: 'application/pdf' });
+/** "AFRICO CASH ADVANCE LTD - QT-0001.pdf": client first, number after so a quote and its invoice don't clash. */
+export function pdfName(doc: Doc, client?: Client): string {
+  const clean = (t: string) =>
+    t
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s.]+|[\s.]+$/g, '')
+      .slice(0, 80);
+  const who = clean(client?.name ?? '');
+  const num = clean(doc.number);
+  return `${who ? (num ? `${who} - ${num}` : who) : num || kindWord(doc)}.pdf`;
+}
+
+export function fileFor(doc: Doc, blob: Blob, client?: Client): File {
+  return new File([blob], pdfName(doc, client), { type: 'application/pdf' });
+}
+
+function isIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function isStandalone() {
+  return matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+}
+
+/**
+ * Saves the PDF to the device. Chrome, Mac Safari and iPhone Safari download it straight away.
+ * An app added to the iPhone home screen can't download, so it opens the share sheet,
+ * where "Save to Files" saves it under the same name.
+ */
+export async function savePdf(file: File): Promise<'downloaded' | 'shared' | 'cancelled'> {
+  if (isIOS() && isStandalone() && canShareFiles(file)) {
+    try {
+      await navigator.share({ files: [file] });
+      return 'shared';
+    } catch {
+      return 'cancelled';
+    }
+  }
+  download(file);
+  return 'downloaded';
 }
 
 export function canShareFiles(file: File): boolean {
